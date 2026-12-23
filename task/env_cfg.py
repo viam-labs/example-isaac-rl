@@ -39,9 +39,12 @@ from task import observations as obs
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "training"))
 from rewards import RewardsCfg  # noqa: E402
 
-# NVIDIA's published Isaac Sim 5.1 assets. The Viam simulation sandbox ships Isaac Lab 3.0 on Isaac Sim 6.0.1-rc.7, whose
-# default asset folder (Assets/Isaac/6.0) is not published yet and returns 404, so every asset here names this folder.
-ASSETS = "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.1"
+# NVIDIA's published Isaac Sim 5.0 assets. Two reasons to name them here: the Viam simulation sandbox ships Isaac Lab 3.0 on
+# Isaac Sim 6.0.1-rc.7, whose default asset folder (Assets/Isaac/6.0) is not published yet and returns 404; and the cell the
+# policy runs in (viam-labs:isaac-sim, on Isaac Sim 5.0) loads its Franka from this same folder, so training uses the very
+# same robot file (masses, inertias, joint limits) as the cell.
+ASSETS = "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0"
+ROBOT_USD = f"{ASSETS}/Isaac/Robots/FrankaRobotics/FrankaPanda/franka.usd"    # the cell's `asset: "franka"`
 
 # The cube, as in the cell's config (config/machine-sandbox.json: sim-world props "cube").
 CUBE_SIZE_M = 0.04
@@ -59,7 +62,7 @@ class SceneCfg(InteractiveSceneCfg):
 
     robot: ArticulationCfg = FRANKA_PANDA_CFG.replace(
         prim_path="{ENV_REGEX_NS}/Robot",
-        spawn=FRANKA_PANDA_CFG.spawn.replace(usd_path=f"{ASSETS}/Isaac/IsaacLab/Robots/FrankaEmika/panda_instanceable.usd"),
+        spawn=FRANKA_PANDA_CFG.spawn.replace(usd_path=ROBOT_USD),
     )
     cube = RigidObjectCfg(
         prim_path="{ENV_REGEX_NS}/Cube",

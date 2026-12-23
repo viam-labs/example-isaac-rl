@@ -35,7 +35,7 @@ class Observation:
         previous = self.previous_joints if self.previous_joints is not None else joints
         joint_pos = [q - q0 for q, q0 in zip(joints, START_POSE)]                    # 9
         joint_vel = [(q - p) / STEP_S for q, p in zip(joints, previous)]             # 9: finite difference, as in training
-        target = list(target_position) + [1.0, 0.0, 0.0, 0.0]                        # 7: position + identity orientation (w, x, y, z)
+        target = list(target_position) + [0.0, 0.0, 0.0, 1.0]                        # 7: position + identity orientation (x, y, z, w: Isaac Lab 3.0 order)
         self.previous_joints = list(joints)
         return joint_pos + joint_vel + list(cube_position) + target + list(self.last_action)   # 36
 

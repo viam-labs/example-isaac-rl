@@ -6,7 +6,7 @@ The policy is trained in `task/env_cfg.py` (Isaac Lab) and played in the cell fr
 
 | What | Training (task/, training/) | Cell (config/, src/obs.py) |
 |---|---|---|
-| Robot | Isaac Lab `FRANKA_PANDA_CFG`, USD `Assets/Isaac/5.1/Isaac/IsaacLab/Robots/FrankaEmika/panda_instanceable.usd` | `viam-labs:isaac-sim:arm`, `asset: "franka"` (the module's own Franka USD) |
+| Robot | the same USD as the cell: `Assets/Isaac/5.0/Isaac/Robots/FrankaRobotics/FrankaPanda/franka.usd`, with Isaac Lab's `FRANKA_PANDA_CFG` start pose and actuators | `viam-labs:isaac-sim:arm`, `asset: "franka"` (that USD, Isaac Sim 5.0) |
 | Joint order | panda_joint1-7, panda_finger_joint1-2 | the arm's 9 joints in the same order (no `joint_names`, so the fingers are included) |
 | Base position | robot root at the env origin | the arm at the world origin (no `position` attribute) |
 | Start pose | 0, -0.569, 0, -2.810, 0, 3.037, 0.741 rad; fingers 0.04 m | the asset's initial pose, measured: 0, -0.5688, 0, -2.811, 0, 3.037, 0.741 rad (`obs.START_POSE`) |
@@ -17,7 +17,7 @@ The policy is trained in `task/env_cfg.py` (Isaac Lab) and played in the cell fr
 | Joint velocities | finite difference over 0.05 s (`task/observations.py`) | finite difference over 0.05 s (`src/obs.py`) |
 | Cube | 4 cm, 50 g, friction 1.0, starts at x 0.4-0.6, y ±0.25 m, z 0.02 | prop `cube`: size 0.04, mass 0.05, friction 1.0; the run model places it in the same range |
 | Cube position | cube root in the robot base frame | `get_prop_pose` position (world frame = base frame) |
-| Target | x 0.4-0.6, y ±0.25, z 0.25-0.5 m, orientation (1,0,0,0) | the run model draws the same ranges |
+| Target | x 0.4-0.6, y ±0.25, z 0.25-0.5 m, orientation identity = (0,0,0,1) in Isaac Lab 3.0's (x, y, z, w) order | the run model draws the same ranges |
 | Episode | 5 s = 100 steps | 100 steps |
 | Floor | ground plane at z = 0 | the world's default ground at z = 0 |
 | Effort limits | 87 N·m (joints 1-4), 12 N·m (5-7), 200 N (fingers) | the module's asset defaults (not set in the config) |

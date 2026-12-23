@@ -18,7 +18,7 @@ def test_observation_layout_and_velocity():
     assert len(first) == 36
     assert first[:18] == [0.0] * 18                       # at the start pose, nothing has moved yet
     assert first[18:21] == [0.5, 0.0, 0.02]
-    assert first[21:28] == [0.5, 0.0, 0.3, 1.0, 0.0, 0.0, 0.0]
+    assert first[21:28] == [0.5, 0.0, 0.3, 0.0, 0.0, 0.0, 1.0]       # Isaac Lab 3.0 quaternions are (x, y, z, w)
     moved = list(obs.START_POSE)
     moved[0] += 0.01
     second = o.build(moved, [0.5, 0.0, 0.02], [0.5, 0.0, 0.3])

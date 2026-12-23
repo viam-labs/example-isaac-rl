@@ -1,16 +1,16 @@
 """The `run` model: plays a trained policy on the simulated cell, 20 steps a second, through ordinary Viam APIs.
 
 Each step: read the arm's joints and the cube's pose, build the 36 observations (src/obs.py), ask the policy for 8 actions,
-and send the arm 9 joint targets. Each episode starts with the arm moved back to its start pose (MoveToJointPositions) and
-the cube placed somewhere new in front of it, and lasts 5 s, as in training.
+and send the arm 9 joint targets. Each episode starts with the world reset (the arm back at its start pose) and the cube
+placed somewhere new in front of it, and lasts 5 s, as in training.
 
 DoCommands:
   {"command": "run", "episodes": 3, "policy": "pretrained"}   play episodes; "policy" is pretrained, a run name, or a .pt path
   {"command": "status"}                                       the current or last run's episodes and success rate
   {"command": "stop"}                                         stop after the current step
 
-The sandbox keeps running while a policy plays: the MoveToJointPositions at the start of every episode counts as arm
-motion for the sandbox's idle check (the streamed joint targets during an episode do not).
+The sandbox's idle check (about an hour without arm motion it can see) doesn't count streamed joint targets, so on a run
+longer than 10 minutes the wrist swings for about 30 s between episodes every 10 minutes.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from viam.resource.types import Model
 from viam.services.generic import Generic
 from viam.utils import ValueTypes, struct_to_dict
 
+import keepalive
 import obs
 import state
 
@@ -42,6 +43,7 @@ EPISODE_STEPS = 100                    # 5 s at 20 Hz, as in training
 CUBE_X, CUBE_Y = (0.4, 0.6), (-0.25, 0.25)     # where an episode's cube starts (training: task/env_cfg.py EventsCfg)
 TARGET_X, TARGET_Y, TARGET_Z = (0.4, 0.6), (-0.25, 0.25), (0.25, 0.5)     # the target point (training: CommandsCfg)
 SUCCESS_M, LIFT_M = 0.05, 0.04
+KEEPALIVE_EVERY_S = 600
 
 
 class RunService(Generic, Reconfigurable):
@@ -104,10 +106,16 @@ class RunService(Generic, Reconfigurable):
     async def play(self, net: torch.jit.ScriptModule, episodes: int, seed: int):
         rng = random.Random(seed)
         state.playing["active"] = True
+        last_visible_motion = time.monotonic()
         try:
             for episode in range(episodes):
                 if self.stop_requested:
                     break
+                # The sandbox's idle check doesn't see streamed joint targets: on a long run, swing the wrist between
+                # episodes every 10 minutes (src/keepalive.py) so the sandbox stays up.
+                if time.monotonic() - last_visible_motion > KEEPALIVE_EVERY_S:
+                    await keepalive.swing(self.arm)
+                    last_visible_motion = time.monotonic()
                 result = await self.episode(net, rng)
                 result["episode"] = episode + 1
                 self.report["episodes"].append(result)
@@ -121,25 +129,32 @@ class RunService(Generic, Reconfigurable):
             state.playing["active"] = False
 
     async def episode(self, net: torch.jit.ScriptModule, rng: random.Random) -> dict[str, Any]:
-        # Start pose (arm), a new cube position and a new target, as at the start of a training episode.
-        start_cell = [math.degrees(q) for q in obs.START_POSE[:7]] + [q * 1000.0 for q in obs.START_POSE[7:]]
-        await self.arm.move_to_joint_positions(JointPositions(values=start_cell))
+        # As at the start of a training episode: the world reset puts the arm back at its start pose instantly (training
+        # resets teleport too), then the cube goes somewhere new and a new target is drawn.
+        await self.world.do_command({"command": "reset"})
+        await self.arm.do_command({"command": "set_joint_targets_radians", "values": list(obs.START_POSE)})
+        await asyncio.sleep(0.5)
         cube_start = [rng.uniform(*CUBE_X), rng.uniform(*CUBE_Y), 0.02]
         await self.world.do_command({"command": "set_prop_pose", "prop": self.cube, "position": cube_start,
                                      "orientation_wxyz": [1.0, 0.0, 0.0, 0.0]})
         target = [rng.uniform(*TARGET_X), rng.uniform(*TARGET_Y), rng.uniform(*TARGET_Z)]
         observation = obs.Observation()
         best, max_height, late = 9.9, 0.0, 0
+        read_ms, act_ms = [], []
         t_next = time.monotonic()
         for _ in range(EPISODE_STEPS):
             if self.stop_requested:
                 break
+            t0 = time.monotonic()
             joints_cell, cube = await asyncio.gather(self.arm.get_joint_positions(), self.cube_position())
+            t1 = time.monotonic()
             x = observation.build(obs.joints_from_cell(list(joints_cell.values)), cube, target)
             with torch.no_grad():
                 action = net(torch.tensor([x], dtype=torch.float32))[0].tolist()
             observation.last_action = action
             await self.arm.do_command({"command": "set_joint_targets_radians", "values": obs.targets_from_action(action)})
+            read_ms.append((t1 - t0) * 1000)
+            act_ms.append((time.monotonic() - t1) * 1000)
             max_height = max(max_height, cube[2])
             if cube[2] > LIFT_M:
                 best = min(best, math.dist(cube, target))
@@ -152,4 +167,6 @@ class RunService(Generic, Reconfigurable):
                 t_next = time.monotonic()
         return {"success": best < SUCCESS_M, "closest_to_target_m": round(best, 3) if best < 9 else None,
                 "max_cube_height_m": round(max_height, 3), "cube_start": [round(v, 3) for v in cube_start],
-                "target": [round(v, 3) for v in target], "late_steps": late}
+                "target": [round(v, 3) for v in target], "late_steps": late,
+                "read_ms_median": round(sorted(read_ms)[len(read_ms) // 2], 1) if read_ms else None,
+                "act_ms_median": round(sorted(act_ms)[len(act_ms) // 2], 1) if act_ms else None}

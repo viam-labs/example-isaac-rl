@@ -35,7 +35,9 @@
             "static_friction": 1.0,
             "dynamic_friction": 1.0
           }
-        ]
+        ],
+        "real_time": true,
+        "physics_dt": 0.01
       }
     },
     {

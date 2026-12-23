@@ -12,7 +12,7 @@ hold it at the target. An episode **succeeds** if the lifted cube (center above 
 | 1-9 | joint positions minus the start pose | 9 | rad (7 arm), m (2 fingers) | arm GetJointPositions (degrees, mm), converted |
 | 10-18 | joint velocities | 9 | rad/s, m/s | (positions now - positions one step ago) / 0.05 s |
 | 19-21 | cube position, robot base frame | 3 | m | sim-world DoCommand `get_prop_pose` (world frame = base frame) |
-| 22-28 | target position + orientation (w, x, y, z) | 7 | m | the run model draws it; the orientation is always (1, 0, 0, 0) |
+| 22-28 | target position + orientation (x, y, z, w: Isaac Lab 3.0 order) | 7 | m | the run model draws it; the orientation is always identity, (0, 0, 0, 1) |
 | 29-36 | the previous action | 8 | - | the run model remembers it |
 
 The start pose: joints 1-7 = 0, -0.569, 0, -2.810, 0, 3.037, 0.741 rad; fingers 0.04 m (open).

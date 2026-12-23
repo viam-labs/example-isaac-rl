@@ -64,8 +64,12 @@ def main():
         # 4. Export the trained policy for the run model.
         final = os.path.join(args.out, "logs", "ppo", "checkpoints", f"agent_{steps}.pt")
         print(f"[EXPORT] {export(final, os.path.join(args.out, 'policy.pt'))}", flush=True)
-        env.close()
+        # Done. Isaac Sim can hang while shutting down; the run is saved, so end the process here.
+        os._exit(0)
 
 
 if __name__ == "__main__":
     main()
+    # Isaac Sim can keep the process alive after the work is done; end it so the train model sees the run finish.
+    sys.stdout.flush()
+    os._exit(0)
