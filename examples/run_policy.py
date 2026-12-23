@@ -1,0 +1,67 @@
+"""Play a trained policy on the simulated cell from your own computer, with the Viam Python SDK and PyTorch: the same loop
+the run model uses (src/run_service.py), written out as one script you can read and change.
+
+    pip install viam-sdk torch
+    export VIAM_ADDRESS=<your machine's address> VIAM_API_KEY_ID=<key id> VIAM_API_KEY=<key>
+    python examples/run_policy.py policies/pretrained.pt
+
+Over the internet each step takes longer than on the machine, so expect fewer than 20 steps a second and a lower success
+rate than the run model gets; the run model is the reference.
+"""
+
+import asyncio
+import math
+import os
+import random
+import sys
+import time
+
+import torch
+from viam.components.arm import Arm, JointPositions
+from viam.components.generic import Generic
+from viam.robot.client import RobotClient
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import obs  # noqa: E402  the observation and action conversions shared with the run model
+
+EPISODES = 3
+
+
+async def main(policy_file: str):
+    policy = torch.jit.load(policy_file, map_location="cpu").eval()
+    options = RobotClient.Options.with_api_key(api_key=os.environ["VIAM_API_KEY"], api_key_id=os.environ["VIAM_API_KEY_ID"])
+    machine = await RobotClient.at_address(os.environ["VIAM_ADDRESS"], options)
+    arm = Arm.from_robot(machine, "arm")
+    world = Generic.from_robot(machine, "sim-world")
+    try:
+        for episode in range(1, EPISODES + 1):
+            # Start of an episode: the arm at its start pose, the cube somewhere new, a new target in the air.
+            start = [math.degrees(q) for q in obs.START_POSE[:7]] + [q * 1000 for q in obs.START_POSE[7:]]
+            await arm.move_to_joint_positions(JointPositions(values=start))
+            cube_start = [random.uniform(0.4, 0.6), random.uniform(-0.25, 0.25), 0.02]
+            await world.do_command({"command": "set_prop_pose", "prop": "cube", "position": cube_start,
+                                    "orientation_wxyz": [1, 0, 0, 0]})
+            target = [random.uniform(0.4, 0.6), random.uniform(-0.25, 0.25), random.uniform(0.25, 0.5)]
+            observation, closest = obs.Observation(), None
+            for _ in range(100):                                     # 5 s at 20 steps a second
+                t0 = time.monotonic()
+                joints = obs.joints_from_cell(list((await arm.get_joint_positions()).values))
+                cube = (await world.do_command({"command": "get_prop_pose", "prop": "cube"}))["pose"]["position"]
+                x = observation.build(joints, cube, target)          # the 36 inputs
+                with torch.no_grad():
+                    action = policy(torch.tensor([x], dtype=torch.float32))[0].tolist()   # the 8 outputs
+                observation.last_action = action
+                await arm.do_command({"command": "set_joint_targets_radians", "values": obs.targets_from_action(action)})
+                if cube[2] > 0.04:
+                    d = math.dist(cube, target)
+                    closest = d if closest is None else min(closest, d)
+                await asyncio.sleep(max(0.0, obs.STEP_S - (time.monotonic() - t0)))
+            ok = closest is not None and closest < 0.05
+            print(f"episode {episode}: {'success' if ok else 'no success'}"
+                  + (f", closest {closest * 100:.1f} cm from the target" if closest is not None else ", cube not lifted"))
+    finally:
+        await machine.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "policies/pretrained.pt"))
