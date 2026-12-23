@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.module-data/
+runs/
+module.tar.gz
+dist/
