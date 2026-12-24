@@ -25,6 +25,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import obs  # noqa: E402  the observation and action conversions shared with the run model
 
 EPISODES = 3
+# Copies of src/run_service.py's values (keep them the same):
+EPISODE_STEPS = 100                     # 5 s at 20 steps a second, as in training
+CUBE_X, CUBE_Y = (0.4, 0.6), (-0.25, 0.25)
+TARGET_X, TARGET_Y, TARGET_Z = (0.4, 0.6), (-0.25, 0.25), (0.25, 0.5)
+SUCCESS_M, LIFT_M = 0.05, 0.04          # task/metrics.py's success definition
 
 
 async def main(policy_file: str):
@@ -40,12 +45,12 @@ async def main(policy_file: str):
             await world.do_command({"command": "reset"})
             await arm.do_command({"command": "set_joint_targets_radians", "values": list(obs.START_POSE)})
             await asyncio.sleep(0.5)
-            cube_start = [random.uniform(0.4, 0.6), random.uniform(-0.25, 0.25), 0.02]
+            cube_start = [random.uniform(*CUBE_X), random.uniform(*CUBE_Y), 0.02]
             await world.do_command({"command": "set_prop_pose", "prop": "cube", "position": cube_start,
                                     "orientation_wxyz": [1, 0, 0, 0]})
-            target = [random.uniform(0.4, 0.6), random.uniform(-0.25, 0.25), random.uniform(0.25, 0.5)]
+            target = [random.uniform(*TARGET_X), random.uniform(*TARGET_Y), random.uniform(*TARGET_Z)]
             observation, closest = obs.Observation(), None
-            for _ in range(100):                                     # 5 s at 20 steps a second
+            for _ in range(EPISODE_STEPS):
                 t0 = time.monotonic()
                 joints = obs.joints_from_cell(list((await arm.get_joint_positions()).values))
                 cube = (await world.do_command({"command": "get_prop_pose", "prop": "cube"}))["pose"]["position"]
@@ -54,11 +59,11 @@ async def main(policy_file: str):
                     action = policy(torch.tensor([x], dtype=torch.float32))[0].tolist()   # the 8 outputs
                 observation.last_action = action
                 await arm.do_command({"command": "set_joint_targets_radians", "values": obs.targets_from_action(action)})
-                if cube[2] > 0.04:
+                if cube[2] > LIFT_M:
                     d = math.dist(cube, target)
                     closest = d if closest is None else min(closest, d)
                 await asyncio.sleep(max(0.0, obs.STEP_S - (time.monotonic() - t0)))
-            ok = closest is not None and closest < 0.05
+            ok = closest is not None and closest < SUCCESS_M
             print(f"episode {episode}: {'success' if ok else 'no success'}"
                   + (f", closest {closest * 100:.1f} cm from the target" if closest is not None else ", cube not lifted"))
     finally:

@@ -8,14 +8,17 @@ What it supports (`check_agent_cfg` checks this when a run starts, so a run does
 GaussianMixin policy with one MLP (`network: [{layers: [...], activations: <one of ACTIVATIONS>}]`) and
 `observation_preprocessor: RunningStandardScaler`. Change the export too if you change those in skrl_ppo_cfg.yaml.
 
-TorchScript stores the file name its code was compiled from. The Policy code is compiled under the neutral name
-`isaac_rl_policy.py`, so a policy.pt carries no path from the machine that trained it.
+TorchScript keeps debug records (`*.debug_pkl`) holding the file paths of the code it compiled, including the training
+machine's Python install. `strip_debug_info` removes them after saving (torch.jit.load doesn't need them), and the Policy
+code is compiled under the neutral name `isaac_rl_policy.py`, so a policy.pt carries no path from the machine that trained it.
 """
 
 from __future__ import annotations
 
 import linecache
+import os
 import textwrap
+import zipfile
 
 import torch
 import torch.nn as nn
@@ -62,6 +65,18 @@ def check_agent_cfg(agent_cfg: dict) -> str:
     return activation
 
 
+def strip_debug_info(path: str) -> str:
+    """Rewrite the TorchScript zip without its *.debug_pkl entries (source paths and line numbers, used only for error
+    messages)."""
+    tmp = path + ".tmp"
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as dst:
+        for item in src.infolist():
+            if not item.filename.endswith(".debug_pkl"):
+                dst.writestr(item, src.read(item.filename))
+    os.replace(tmp, path)
+    return path
+
+
 def export(checkpoint_path: str, out_path: str, activation: str = "elu") -> str:
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     weights = checkpoint["policy"]
@@ -77,4 +92,4 @@ def export(checkpoint_path: str, out_path: str, activation: str = "elu") -> str:
     scaler = checkpoint["observation_preprocessor"]
     policy = _policy_class()(layers[:-1], scaler["running_mean"].float().clone(), scaler["running_variance"].float().clone())
     torch.jit.script(policy.eval()).save(out_path)
-    return out_path
+    return strip_debug_info(out_path)

@@ -43,7 +43,7 @@ LOGGER = getLogger(__name__)
 EPISODE_STEPS = 100                    # 5 s at 20 Hz, as in training
 CUBE_X, CUBE_Y = (0.4, 0.6), (-0.25, 0.25)     # where an episode's cube starts (training: task/env_cfg.py EventsCfg)
 TARGET_X, TARGET_Y, TARGET_Z = (0.4, 0.6), (-0.25, 0.25), (0.25, 0.5)     # the target point (training: CommandsCfg)
-SUCCESS_M, LIFT_M = 0.05, 0.04
+SUCCESS_M, LIFT_M = 0.05, 0.04             # a copy of task/metrics.py SUCCESS_M, LIFT_M (this module can't import Isaac Lab)
 KEEPALIVE_EVERY_S = 600
 
 

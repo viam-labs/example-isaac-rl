@@ -94,7 +94,7 @@ targets, which don't count either. So:
 - while a run trains, the train model swings the arm's wrist for about 30 s every 10 minutes (the `keepalive` setting in
   the sandbox config);
 - when you play a policy and more than 10 minutes have passed since the last such swing, the run model swings the wrist
-  before the next episode.
+  before the next episode. It does this on your own machine too (only the train model's keepalive is sandbox-only).
 
 To end a session, click **Stop sim** on the machine's page. **Stopping the simulation deletes your runs**: the machine's
 files, including the module's data folder, are not kept. Before you stop, copy what you want to keep (the `run_dir` from
@@ -119,7 +119,7 @@ cube, the robot or the observations, go through these files:
 | `task/metrics.py` | `SUCCESS_M` and `LIFT_M` (the success definition, also used by `training/evaluate.py`). |
 | `src/obs.py` | `START_POSE`, the observation order, units and conversion, `ACTION_SCALE`, the gripper mapping. |
 | `src/run_service.py` | Episode length, cube start and target ranges, `SUCCESS_M`/`LIFT_M` (its own copy). |
-| `examples/run_policy.py` | The same ranges as `src/run_service.py`. |
+| `examples/run_policy.py` | Its copies of `src/run_service.py`'s values: episode length, cube start and target ranges, `SUCCESS_M`/`LIFT_M`. |
 | `config/*.json` | The cell: the arm asset, drive gains, `max_joint_deg_s`, the cube prop, the world's physics settings. |
 | `src/train_service.py` | The run name prefix (`lift-`). |
 | `task/export.py` | Only if you change the network or the observation normaliser in `skrl_ppo_cfg.yaml`. |
