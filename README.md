@@ -74,7 +74,8 @@ namespace (set it in the organization's settings in the Viam app).
    A reload never starts a run.
 2. Start a run with the `train` service's DoCommand: `{"command": "train"}`. It answers with the run's name.
 3. Watch it: `{"command": "status"}` gives the phase, the step, the time left and, once episodes finish, the success rate.
-   A full run (36,000 steps of 2,048 environments) takes about an hour on the sandbox's GPU.
+   A run (12,000 steps of 2,048 environments) takes about 35-40 minutes on the sandbox's GPU; the first run on a new machine
+   also downloads the robot model (a few minutes in the `starting` phase). The success rate climbs above 95% by about 8,000 steps.
    `{"command": "stop"}` stops it early; `{"command": "runs"}` lists your runs.
 4. When the status says `"phase": "done"`, play it: `{"command": "run", "episodes": 5, "policy": "<run name>"}` on the `run` service.
 

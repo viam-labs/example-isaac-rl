@@ -47,7 +47,7 @@
       "attributes": {
         "world": "sim-world",
         "asset": "franka",
-        "max_joint_deg_s": 180,
+        "max_joint_deg_s": 3600,
         "drive_stiffness": [
           80,
           80,

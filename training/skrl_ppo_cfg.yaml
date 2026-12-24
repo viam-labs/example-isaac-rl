@@ -70,5 +70,5 @@ agent:
 
 trainer:
   class: SequentialTrainer
-  timesteps: 36000         # policy steps per environment (x num_envs environments)
+  timesteps: 12000         # policy steps per environment (x num_envs environments); success plateaus near 99% by ~10,000
   environment_info: log

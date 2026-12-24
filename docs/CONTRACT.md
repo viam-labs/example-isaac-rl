@@ -12,7 +12,7 @@ The policy is trained in `task/env_cfg.py` (Isaac Lab) and played in the cell fr
 | Start pose | 0, -0.569, 0, -2.810, 0, 3.037, 0.741 rad; fingers 0.04 m | the asset's initial pose, measured: 0, -0.5688, 0, -2.811, 0, 3.037, 0.741 rad (`obs.START_POSE`) |
 | Joint units | rad; fingers m | GetJointPositions: degrees; fingers **mm**. `set_joint_targets_radians`: rad and m |
 | Drive gains | stiffness 80, damping 4 (arm); 2,000 / 100 (fingers) | `drive_stiffness` / `drive_damping` set to the same values |
-| Joint speed | no target rate limit; the USD's velocity limits | `max_joint_deg_s: 180` (limits how fast latched targets move) |
+| Joint speed | targets jump to the new value at once; the USD's velocity limits | `max_joint_deg_s: 3600`, so latched targets also jump (a lower limit makes the cell lag the policy: at 180 the trained policy scored 0/20 in the cell, at 3600 16/20) |
 | Control rate | physics 100 Hz, decimation 5 → 20 Hz | the run model steps every 0.05 s |
 | Joint velocities | finite difference over 0.05 s (`task/observations.py`) | finite difference over 0.05 s (`src/obs.py`) |
 | Cube | 4 cm, 50 g, friction 1.0, starts at x 0.4-0.6, y ±0.25 m, z 0.02 | prop `cube`: size 0.04, mass 0.05, friction 1.0; the run model places it in the same range |
