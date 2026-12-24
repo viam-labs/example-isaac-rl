@@ -1,0 +1,14 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "YOUR-NAMESPACE:isaac-rl",
+  "visibility": "private",
+  "url": "https://github.com/viam-labs/example-isaac-rl",
+  "description": "Train a reinforcement-learning policy in Isaac Lab (a Franka arm lifting a cube) and run it on a simulated Viam arm.",
+  "models": [
+    {"api": "rdk:service:generic", "model": "YOUR-NAMESPACE:isaac-rl:train", "short_description": "Starts, watches and stops Isaac Lab + skrl training runs of the lift task."},
+    {"api": "rdk:service:generic", "model": "YOUR-NAMESPACE:isaac-rl:run", "short_description": "Plays a trained TorchScript policy on the simulated arm at 20 Hz."}
+  ],
+  "entrypoint": "dist/run.sh",
+  "first_run": "first_run.sh",
+  "build": {"build": "make module.tar.gz", "path": "module.tar.gz", "arch": ["linux/amd64"]}
+}

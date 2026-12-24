@@ -1,0 +1,2 @@
+# The module process's own packages, installed by first_run.sh beside the machine's Isaac Python (it already has torch).
+viam-sdk==0.85.2

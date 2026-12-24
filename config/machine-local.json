@@ -1,0 +1,123 @@
+{
+  "modules": [
+    {
+      "type": "registry",
+      "name": "isaac-sim",
+      "module_id": "viam-labs:isaac-sim",
+      "version": "0.0.7",
+      "first_run_timeout": "2h0m0s"
+    }
+  ],
+  "components": [
+    {
+      "name": "sim-world",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:isaac-sim:world",
+      "attributes": {
+        "headless": true,
+        "livestream": false,
+        "props": [
+          {
+            "name": "cube",
+            "type": "cube",
+            "position": [
+              0.5,
+              0.0,
+              0.02
+            ],
+            "size": 0.04,
+            "mass": 0.05,
+            "color": [
+              1,
+              0,
+              0
+            ],
+            "static_friction": 1.0,
+            "dynamic_friction": 1.0
+          }
+        ],
+        "real_time": true,
+        "physics_dt": 0.01
+      }
+    },
+    {
+      "name": "arm",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:isaac-sim:arm",
+      "attributes": {
+        "world": "sim-world",
+        "asset": "franka",
+        "max_joint_deg_s": 3600,
+        "drive_stiffness": [
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          2000,
+          2000
+        ],
+        "drive_damping": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          100,
+          100
+        ]
+      }
+    },
+    {
+      "name": "scene-cam",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:isaac-sim:camera",
+      "attributes": {
+        "world": "sim-world",
+        "position": [
+          1.6,
+          1.2,
+          0.9
+        ],
+        "target": [
+          0.5,
+          0.0,
+          0.2
+        ],
+        "width": 1280,
+        "height": 720
+      }
+    }
+  ],
+  "services": [
+    {
+      "name": "world-state",
+      "api": "rdk:service:world_state_store",
+      "model": "rdk:builtin:builtin",
+      "attributes": {}
+    },
+    {
+      "name": "train",
+      "api": "rdk:service:generic",
+      "model": "YOUR-NAMESPACE:isaac-rl:train",
+      "attributes": {
+        "num_envs": 2048,
+        "isaac_python": "/path/to/isaac-sim/python.sh"
+      }
+    },
+    {
+      "name": "run",
+      "api": "rdk:service:generic",
+      "model": "YOUR-NAMESPACE:isaac-rl:run",
+      "attributes": {
+        "arm": "arm",
+        "world": "sim-world",
+        "policy": "pretrained"
+      }
+    }
+  ]
+}
