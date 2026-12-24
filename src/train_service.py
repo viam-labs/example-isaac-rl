@@ -83,6 +83,10 @@ class TrainService(Generic, Reconfigurable):
         if arm_name:
             self.keepalive_arm = dependencies[Arm.get_resource_name(arm_name)]
         self.keepalive_period_s = float((attrs.get("keepalive") or {}).get("period_s", 600))
+        # After a reload during a run (a new module process; the run keeps going), start keeping the sandbox up again.
+        if self.keepalive_arm is not None and (self.keepalive_task is None or self.keepalive_task.done()) and self.training():
+            self.keepalive_task = asyncio.get_event_loop().create_task(
+                keepalive.while_training(self.keepalive_arm, self.training, self.keepalive_period_s))
 
     async def do_command(self, command: Mapping[str, ValueTypes], *, timeout: Optional[float] = None, **kwargs) -> Mapping[str, ValueTypes]:
         name = command.get("command")
@@ -169,7 +173,7 @@ class TrainService(Generic, Reconfigurable):
         if not name:
             return {"name": None, "phase": "no run yet", "message": "send {\"command\": \"train\"} to start one"}
         run = os.path.join(state.RUNS, name)
-        out: dict[str, Any] = {"name": name}
+        out: dict[str, Any] = {"name": name, "run_dir": run}   # copy logs/ from here for TensorBoard
         tail = ""
         try:
             with open(os.path.join(run, "train.log"), errors="replace") as f:

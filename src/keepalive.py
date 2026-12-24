@@ -39,6 +39,7 @@ async def swing(arm: Arm, seconds: float = SWING_S) -> int:
         await arm.move_to_joint_positions(JointPositions(values=home))
     except Exception as err:  # noqa: BLE001
         LOGGER.debug("keepalive return: %s", err)
+    state.last_visible_motion["t"] = time.monotonic()
     return moves
 
 

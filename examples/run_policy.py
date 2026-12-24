@@ -1,8 +1,8 @@
 """Play a trained policy on the simulated cell from your own computer, with the Viam Python SDK and PyTorch: the same loop
 the run model uses (src/run_service.py), written out as one script you can read and change.
 
-    pip install viam-sdk torch
-    export VIAM_ADDRESS=<your machine's address> VIAM_API_KEY_ID=<key id> VIAM_API_KEY=<key>
+    pip install viam-sdk torch          # CPU torch is enough
+    export VIAM_ADDRESS=<your machine's address: CONNECT tab> VIAM_API_KEY_ID=<API key id> VIAM_API_KEY=<API key>
     python examples/run_policy.py policies/pretrained.pt
 
 Over the internet each step takes longer than on the machine, so expect fewer than 20 steps a second and a lower success
@@ -17,7 +17,7 @@ import sys
 import time
 
 import torch
-from viam.components.arm import Arm, JointPositions
+from viam.components.arm import Arm
 from viam.components.generic import Generic
 from viam.robot.client import RobotClient
 
@@ -35,9 +35,11 @@ async def main(policy_file: str):
     world = Generic.from_robot(machine, "sim-world")
     try:
         for episode in range(1, EPISODES + 1):
-            # Start of an episode: the arm at its start pose, the cube somewhere new, a new target in the air.
-            start = [math.degrees(q) for q in obs.START_POSE[:7]] + [q * 1000 for q in obs.START_POSE[7:]]
-            await arm.move_to_joint_positions(JointPositions(values=start))
+            # Start of an episode, as the run model does it: the world reset puts the arm back at its start pose, then the cube
+            # goes somewhere new and a new target is drawn in the air.
+            await world.do_command({"command": "reset"})
+            await arm.do_command({"command": "set_joint_targets_radians", "values": list(obs.START_POSE)})
+            await asyncio.sleep(0.5)
             cube_start = [random.uniform(0.4, 0.6), random.uniform(-0.25, 0.25), 0.02]
             await world.do_command({"command": "set_prop_pose", "prop": "cube", "position": cube_start,
                                     "orientation_wxyz": [1, 0, 0, 0]})

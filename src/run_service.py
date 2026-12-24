@@ -9,8 +9,9 @@ DoCommands:
   {"command": "status"}                                       the current or last run's episodes and success rate
   {"command": "stop"}                                         stop after the current step
 
-The sandbox's idle check (about an hour without arm motion it can see) doesn't count streamed joint targets, so on a run
-longer than 10 minutes the wrist swings for about 30 s between episodes every 10 minutes.
+The sandbox's idle check (about an hour without arm motion it can see) counts only MoveToJointPositions motion: not the
+world reset or the streamed joint targets an episode uses. So when more than 10 minutes have passed since the last such
+motion (by either model, across runs), the wrist swings for about 30 s between episodes.
 """
 
 from __future__ import annotations
@@ -106,17 +107,17 @@ class RunService(Generic, Reconfigurable):
     async def play(self, net: torch.jit.ScriptModule, episodes: int, seed: int):
         rng = random.Random(seed)
         state.playing["active"] = True
-        last_visible_motion = time.monotonic()
         try:
             for episode in range(episodes):
                 if self.stop_requested:
                     break
                 # The sandbox's idle check doesn't see streamed joint targets: on a long run, swing the wrist between
                 # episodes every 10 minutes (src/keepalive.py) so the sandbox stays up.
-                if time.monotonic() - last_visible_motion > KEEPALIVE_EVERY_S:
+                if time.monotonic() - state.last_visible_motion["t"] > KEEPALIVE_EVERY_S:
                     await keepalive.swing(self.arm)
-                    last_visible_motion = time.monotonic()
                 result = await self.episode(net, rng)
+                if result is None:            # stopped part-way: not counted as a success or a failure
+                    break
                 result["episode"] = episode + 1
                 self.report["episodes"].append(result)
                 done = self.report["episodes"]
@@ -144,7 +145,7 @@ class RunService(Generic, Reconfigurable):
         t_next = time.monotonic()
         for _ in range(EPISODE_STEPS):
             if self.stop_requested:
-                break
+                return None
             t0 = time.monotonic()
             joints_cell, cube = await asyncio.gather(self.arm.get_joint_positions(), self.cube_position())
             t1 = time.monotonic()

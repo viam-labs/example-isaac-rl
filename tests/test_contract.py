@@ -43,7 +43,7 @@ def test_control_rate():
 def test_models_use_one_namespace():
     meta = json.load(open(os.path.join(REPO, "meta.json")))
     ns = meta["module_id"].split(":")[0]
-    assert meta["visibility"] == "private"
+    assert meta["visibility"] in ("private", "public", "public_unlisted")     # private in this repo; yours may differ
     for m in meta["models"]:
         assert m["model"].startswith(f"{ns}:isaac-rl:")
     for name in ("machine-sandbox.json", "machine-local.json"):

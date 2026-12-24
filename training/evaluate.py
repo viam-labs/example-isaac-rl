@@ -25,6 +25,7 @@ def main():
     import torch
 
     from task.env_cfg import LiftCubeEnvCfg
+    from task.metrics import LIFT_M, SUCCESS_M
 
     cfg = LiftCubeEnvCfg()
     cfg.scene.num_envs = args.num_envs
@@ -48,9 +49,9 @@ def main():
                                                  env.command_manager.get_command("target")[:, :3])
             cube = env.scene["cube"].data.root_pos_w.torch
             max_height = torch.maximum(max_height, cube[:, 2])
-            succeeded |= (cube[:, 2] > 0.04) & (torch.linalg.norm(target - cube, dim=1) < 0.05)
+            succeeded |= (cube[:, 2] > LIFT_M) & (torch.linalg.norm(target - cube, dim=1) < SUCCESS_M)
         print(f"[EVAL] success {succeeded.float().mean().item():.3f} over {env.num_envs} episodes; "
-              f"lifted {(max_height > 0.04).float().mean().item():.3f}", flush=True)
+              f"lifted {(max_height > LIFT_M).float().mean().item():.3f}", flush=True)
         os._exit(0)          # Isaac Sim can hang while shutting down; nothing is left to save
 
 

@@ -34,12 +34,17 @@ meant for the Viam simulation sandbox (Isaac Sim 6.0.1-rc.7, Isaac Lab 3.0, skrl
 5. A reload never starts a run. A run snapshots `task/` and `training/` when it starts.
 6. Creating a machine API key changes the machine config and restarts the cell module (the sim resets).
 7. The sandbox's Isaac Lab points at an unpublished asset folder (`Assets/Isaac/6.0`, 404). `task/env_cfg.py` names
-   NVIDIA's published 5.1 asset URLs explicitly; keep doing that for any asset you add.
+   NVIDIA's published 5.0 asset URLs explicitly (5.0 because the cell, on Isaac Sim 5.0, loads its Franka from there and
+   training must use the same robot file); keep doing that for any asset you add.
 8. In Isaac Lab 3.0, asset data are warp-backed: use `.torch` (e.g. `robot.data.joint_pos.torch`). Import configclass as
    `from isaaclab.utils.configclass import configclass`.
 9. A reward class attribute must not reuse the name of the function it calls (the class body would see the attribute).
 
 ## Rules
+- Never run `viam module upload`, `tools/setup.py --register`, or change `visibility` in `meta.json` unless the user asks.
+- `arm` (run model) and `keepalive.arm` (train model) must name a SIMULATED arm: the run model streams joint targets and
+  the keepalive swings the wrist ±40°.
+- Creating a machine API key resets the simulation: ask before creating one while a run trains or a policy plays.
 - Never invent Viam, `viam-labs:isaac-sim`, Isaac Lab or skrl APIs, DoCommands or config attributes. Check
   `docs/COMMANDS.md` (captured from live replies), the installed package's source, or a live reply.
 - Run `python -m pytest tests` before a reload.

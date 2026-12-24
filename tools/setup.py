@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--org", help="your organization's id (`viam organizations list` shows it)")
     ap.add_argument("--use-org-id", action="store_true",
                     help="for an organization with no public namespace: use its id as the namespace (as Viam's courses do)")
+    ap.add_argument("--url", help="your copy's repository URL, written into meta.json (the registry links to it)")
     ap.add_argument("--register", action="store_true", help="also run `viam module create` (private) instead of printing it")
     args = ap.parse_args()
 
@@ -83,6 +84,13 @@ def main():
     for f in files:
         changed = rewrite(f, namespace)
         print(f"{f.relative_to(REPO)}: " + ("now " if changed else "already ") + f"{namespace}:{MODULE}")
+
+    if args.url is not None:
+        meta_path = REPO / "meta.json"
+        meta = json.loads(meta_path.read_text())
+        meta["url"] = args.url
+        meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+        print(f"meta.json: url {args.url}")
 
     command = ["module", "create", "--name", MODULE, "--org-id", org_id]
     if args.register:

@@ -18,6 +18,8 @@ from isaaclab.managers import ManagerTermBase, RewardTermCfg
 from isaaclab.utils.math import combine_frame_transforms
 
 REPORT_EVERY = 2000   # finished episodes per report
+SUCCESS_M = 0.05      # success: the lifted cube within this distance of the target (also training/evaluate.py; src/run_service.py repeats it)
+LIFT_M = 0.04         # lifted: the cube center above this height (training/rewards.py LIFT_HEIGHT_M is the reward's own copy)
 
 
 class success_tracker(ManagerTermBase):
@@ -55,7 +57,7 @@ class success_tracker(ManagerTermBase):
         with open(os.path.join(self._run_dir, "metrics.json"), "w") as f:
             json.dump({"success_rate": round(rate, 4), "episodes": self._total_episodes, "step": step}, f)
 
-    def __call__(self, env, threshold_m: float = 0.05, lift_height_m: float = 0.04) -> torch.Tensor:
+    def __call__(self, env, threshold_m: float = SUCCESS_M, lift_height_m: float = LIFT_M) -> torch.Tensor:
         robot = env.scene["robot"].data
         target, _ = combine_frame_transforms(robot.root_pos_w.torch, robot.root_quat_w.torch,
                                              env.command_manager.get_command("target")[:, :3])
