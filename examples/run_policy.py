@@ -1,7 +1,7 @@
 """Play a trained policy on the simulated cell from your own computer, with the Viam Python SDK and PyTorch: the same loop
 the run model uses (src/run_service.py), written out as one script you can read and change.
 
-    pip install viam-sdk torch          # CPU torch is enough
+    pip install viam-sdk "torch<2.16"   # CPU torch is enough; torch 2.16 removed TorchScript (torch.jit.load)
     export VIAM_ADDRESS=<your machine's address: CONNECT tab> VIAM_API_KEY_ID=<API key id> VIAM_API_KEY=<API key>
     python examples/run_policy.py policies/pretrained.pt
 

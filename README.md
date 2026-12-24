@@ -59,7 +59,7 @@ module's name is `<namespace>:isaac-rl`: set a public namespace in the organizat
     machine's page). This builds the module from your folder and installs it on the machine only; nothing is published.
 11. Play the pretrained policy: send the `run` service the DoCommand `{"command": "run", "episodes": 3}` (CONTROL tab,
     the `run` service's DoCommand), then `{"command": "status"}` to see each episode and the success rate. To do the same
-    from your own computer, use the example script, which needs `pip install viam-sdk torch` and the machine's address
+    from your own computer, use the example script, which needs `pip install viam-sdk "torch<2.16"` (2.16 removed TorchScript, which loads the policy) and the machine's address
     and API key: see the top of `examples/run_policy.py`.
 
 ## Train your own policy
