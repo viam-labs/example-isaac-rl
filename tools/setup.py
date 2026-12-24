@@ -46,10 +46,10 @@ def current_namespace() -> str:
     return json.loads((REPO / "meta.json").read_text())["module_id"].split(":")[0]
 
 
-def rewrite(path: Path, old: str, new: str) -> bool:
-    """Replace `old:isaac-rl` with `new:isaac-rl` everywhere in the file (module id and model triplets)."""
+def rewrite(path: Path, new: str) -> bool:
+    """Write `new:isaac-rl` in place of whatever namespace precedes `:isaac-rl` in the file (module id and model triplets)."""
     text = path.read_text()
-    updated = text.replace(f"{old}:{MODULE}", f"{new}:{MODULE}")
+    updated = re.sub(r'"[A-Za-z0-9_.-]+:' + MODULE + r'(?=[:"])', f'"{new}:{MODULE}', text)
     if updated == text:
         return False
     path.write_text(updated)
@@ -79,10 +79,9 @@ def main():
         sys.exit(f"{name} has no public namespace: set one in the organization's settings in app.viam.com, then run this "
                  "again (or pass --use-org-id to use the organization's id instead)")
 
-    old = current_namespace()
     files = [REPO / "meta.json", *sorted((REPO / "config").glob("*.json"))]
     for f in files:
-        changed = rewrite(f, old, namespace) if old != namespace else False
+        changed = rewrite(f, namespace)
         print(f"{f.relative_to(REPO)}: " + ("now " if changed else "already ") + f"{namespace}:{MODULE}")
 
     command = ["module", "create", "--name", MODULE, "--org-id", org_id]
